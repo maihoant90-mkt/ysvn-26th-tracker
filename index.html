@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YSVN 26th Anniversary - Project Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #334155; }
+        .excel-table { border-collapse: collapse; width: 100%; background: white; font-size: 0.875rem; }
+        .excel-table th, .excel-table td { border: 1px solid #e2e8f0; padding: 0.75rem 1rem; text-align: left; }
+        .excel-table th { background-color: #f1f5f9; font-weight: 600; color: #475569; position: sticky; top: 0; z-index: 10; }
+        .excel-table tbody tr:hover { background-color: #f8fafc; }
+        .badge { padding: 0.25rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+        .badge-noibo { background-color: #e0e7ff; color: #4338ca; } 
+        .badge-khachhang { background-color: #ffedd5; color: #c2410c; }
+        .status-chuabatdau { background-color: #f1f5f9; color: #64748b; }
+        .status-danglam { background-color: #dbeafe; color: #1d4ed8; }
+        .status-hoanthanh { background-color: #dcfce3; color: #15803d; }
+        .status-quahan { background-color: #fee2e2; color: #b91c1c; }
+        .phase-truoc { color: #8b5cf6; font-weight: 600;}
+        .phase-trong { color: #eab308; font-weight: 600;}
+        .phase-sau { color: #10b981; font-weight: 600;}
+        .table-container { max-height: calc(100vh - 280px); overflow-y: auto; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="p-6">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Header & Countdown -->
+        <div class="flex justify-between items-end mb-6 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-gantt text-blue-600"></i>
+                    Master Tracker: Chiến Dịch Kỷ Niệm 26 Năm YSVN
+                </h1>
+                <p class="text-slate-500 mt-1">Sự kiện chính: 08/04/2026 | Ngày hiện tại: <span id="current-date" class="font-semibold text-slate-700"></span></p>
+            </div>
+            <div class="text-right">
+                <p class="text-sm text-slate-500 font-medium mb-1">Thời gian đếm ngược đến 08/04</p>
+                <div class="flex items-center gap-3 justify-end">
+                    <div class="bg-orange-100 text-orange-700 px-4 py-2 rounded-lg border border-orange-200">
+                        <span class="text-3xl font-bold" id="main-countdown">--</span>
+                        <span class="text-sm font-semibold ml-1">Ngày</span>
+                    </div>
+                </div>
+                <div id="sync-status" class="mt-2 text-xs font-medium text-slate-500 flex items-center justify-end gap-1">
+                    <i class="fa-solid fa-cloud"></i> Đang khởi tạo kết nối...
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Widgets -->
+        <div class="grid grid-cols-4 gap-4 mb-6">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-xl"><i class="fa-solid fa-list-check"></i></div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">Tổng Hạng Mục</p>
+                    <p class="text-2xl font-bold text-slate-800" id="stat-total">0</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-green-600 text-xl"><i class="fa-solid fa-check-double"></i></div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">Đã Hoàn Thành</p>
+                    <p class="text-2xl font-bold text-slate-800" id="stat-done">0</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-600 text-xl"><i class="fa-solid fa-spinner"></i></div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">Đang Thực Hiện</p>
+                    <p class="text-2xl font-bold text-slate-800" id="stat-progress">0</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center text-red-600 text-xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">Cần Lưu Ý / Quá hạn</p>
+                    <p class="text-2xl font-bold text-red-600" id="stat-overdue">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white p-4 rounded-t-xl border border-slate-200 border-b-0 flex gap-4 items-center bg-slate-50">
+            <span class="text-sm font-semibold text-slate-600"><i class="fa-solid fa-filter mr-1"></i> Bộ Lọc:</span>
+            <select id="filter-phase" class="text-sm border-slate-300 rounded-md shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
+                <option value="all">Tất cả Giai đoạn</option>
+                <option value="Trước Sự Kiện">Trước Sự Kiện</option>
+                <option value="Tâm Điểm">Tâm Điểm</option>
+                <option value="Sau Sự Kiện">Sau Sự Kiện</option>
+            </select>
+            <select id="filter-target" class="text-sm border-slate-300 rounded-md shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
+                <option value="all">Tất cả Đối tượng</option>
+                <option value="Nội Bộ">Nội Bộ</option>
+                <option value="Khách Hàng">Khách Hàng</option>
+            </select>
+            <select id="filter-status" class="text-sm border-slate-300 rounded-md shadow-sm border p-2 focus:ring-blue-500 focus:border-blue-500">
+                <option value="all">Tất cả Trạng thái</option>
+                <option value="Chưa bắt đầu">Chưa bắt đầu</option>
+                <option value="Đang thực hiện">Đang thực hiện</option>
+                <option value="Đã hoàn thành">Đã hoàn thành</option>
+            </select>
+            <button onclick="resetFilters()" class="text-sm text-blue-600 hover:text-blue-800 underline ml-auto">Xóa lọc</button>
+        </div>
+
+        <!-- Excel Table -->
+        <div class="table-container border border-slate-200 rounded-b-xl shadow-sm bg-white">
+            <table class="excel-table" id="tracker-table">
+                <thead>
+                    <tr>
+                        <th class="w-12 text-center">STT</th>
+                        <th class="w-32">Giai đoạn</th>
+                        <th class="w-28">Đối tượng</th>
+                        <th class="w-64">Hạng mục / Hoạt động</th>
+                        <th class="w-24">Bắt đầu</th>
+                        <th class="w-24">Deadline</th>
+                        <th class="w-28 text-center">Countdown</th>
+                        <th class="w-32">PIC (Chính)</th>
+                        <th class="w-32">Hỗ trợ</th>
+                        <th class="w-32">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    <!-- Rows will be injected by JS -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="mt-4 text-sm text-slate-500">
+            <i class="fa-solid fa-shield-halved mr-1 text-green-600"></i> Nền tảng theo dõi dự án YSVN - Cập nhật đồng bộ thời gian thực cho toàn bộ thành viên.
+        </div>
+    </div>
+
+    <!-- Firebase SDK (Mô-đun bảo mật) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ========================================================================
+        // 🛑 BƯỚC QUAN TRỌNG: DÁN CẤU HÌNH FIREBASE CỦA CÔNG TY VÀO ĐÂY 🛑
+        // Hãy copy đoạn "const firebaseConfig = { ... };" từ Firebase và thay thế đoạn dưới đây:
+        // ========================================================================
+        
+        const firebaseConfig = {
+            apiKey: "DÁN_API_KEY_CỦA_CHỊ_VÀO_ĐÂY",
+            authDomain: "ysvn-anniversary.firebaseapp.com",
+            projectId: "ysvn-anniversary",
+            storageBucket: "ysvn-anniversary.firebasestorage.app",
+            messagingSenderId: "NHẬP_ID",
+            appId: "NHẬP_APP_ID"
+        };
+        
+        // ========================================================================
+        // KẾT THÚC PHẦN DÁN CẤU HÌNH
+        // ========================================================================
+
+        // 1. Dữ liệu mồi (Seed Data)
+        const defaultProjectData = [
+            { id: 1, phase: "Trước Sự Kiện", target: "Nội Bộ", task: "Lên Concept KV & Guideline Truyền thông", start: "2026-03-11", end: "2026-03-15", pic: "Huy (Marketing)", support: "Ngân, Mai", status: "Đang thực hiện" },
+            { id: 2, phase: "Trước Sự Kiện", target: "Nội Bộ", task: "Quay Series Phỏng vấn BOM", start: "2026-03-16", end: "2026-03-20", pic: "Đạt, Uyên", support: "Huy", status: "Chưa bắt đầu" },
+            { id: 3, phase: "Trước Sự Kiện", target: "Nội Bộ", task: "Phát động thay Avatar Frame", start: "2026-03-20", end: "2026-03-23", pic: "HR Dept", support: "Marketing", status: "Chưa bắt đầu" },
+            { id: 4, phase: "Trước Sự Kiện", target: "Nội Bộ", task: "Thiết kế & Công bố Thể lệ Minigame", start: "2026-03-25", end: "2026-03-30", pic: "Nga (Quy trình)", support: "HR", status: "Chưa bắt đầu" },
+            { id: 5, phase: "Trước Sự Kiện", target: "Khách Hàng", task: "Nội dung & Thiết kế Landing Page", start: "2026-03-17", end: "2026-03-27", pic: "Project Team", support: "IT Dept", status: "Chưa bắt đầu" },
+            { id: 6, phase: "Trước Sự Kiện", target: "Khách Hàng", task: "Chuỗi bài PR Teasing: '26 Năm Dấu Ấn'", start: "2026-03-25", end: "2026-03-31", pic: "Huy (Content)", support: "Báo chí", status: "Chưa bắt đầu" },
+            { id: 7, phase: "Trước Sự Kiện", target: "Khách Hàng", task: "Sản xuất & Triển khai OOH Elevator", start: "2026-03-20", end: "2026-04-05", pic: "Marketing", support: "Agency", status: "Chưa bắt đầu" },
+            { id: 8, phase: "Tâm Điểm", target: "Nội Bộ", task: "Tổ chức Cầu truyền hình 26 Năm", start: "2026-04-01", end: "2026-04-08", pic: "HR / Event", support: "BOM, IT", status: "Chưa bắt đầu" },
+            { id: 9, phase: "Tâm Điểm", target: "Khách Hàng", task: "Phát hành TVC 'Một Chuẩn Mực'", start: "2026-04-01", end: "2026-04-08", pic: "Huy (Digital)", support: "Agency", status: "Chưa bắt đầu" },
+            { id: 10, phase: "Tâm Điểm", target: "Khách Hàng", task: "Gửi Email / Zalo ZNS Thư Cảm Ơn", start: "2026-04-06", end: "2026-04-08", pic: "Chị Hoa (BOM)", support: "CSKH", status: "Chưa bắt đầu" },
+            { id: 11, phase: "Tâm Điểm", target: "Khách Hàng", task: "Ra mắt Siêu công cụ YSradar V3", start: "2026-04-05", end: "2026-04-10", pic: "IT / Product", support: "Marketing", status: "Chưa bắt đầu" },
+            { id: 12, phase: "Sau Sự Kiện", target: "Khách Hàng", task: "Triển khai CTKM Lotusmiles", start: "2026-04-08", end: "2026-04-30", pic: "Marketing", support: "Sales", status: "Chưa bắt đầu" },
+            { id: 13, phase: "Sau Sự Kiện", target: "Khách Hàng", task: "Campaign Push Digital Performance", start: "2026-04-15", end: "2026-05-01", pic: "Digital Team", support: "Product", status: "Chưa bắt đầu" },
+            { id: 14, phase: "Sau Sự Kiện", target: "Nội Bộ", task: "Phát hành E-book 'The New Standard'", start: "2026-04-05", end: "2026-04-20", pic: "Content Team", support: "Design", status: "Chưa bắt đầu" }
+        ];
+
+        let projectData = [...defaultProjectData];
+        let db, docRef, auth;
+        const EVENT_DATE = new Date("2026-04-08T00:00:00");
+        const TODAY = new Date(); 
+
+        function formatDateToVN(dateStr) {
+            const date = new Date(dateStr);
+            return `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getFullYear()}`;
+        }
+
+        function calculateDaysLeft(endDateStr, status) {
+            if (status === "Đã hoàn thành") return { text: "Xong", colorClass: "text-green-600 font-bold" };
+            const endDate = new Date(endDateStr);
+            endDate.setHours(0,0,0,0);
+            const todayReset = new Date(TODAY);
+            todayReset.setHours(0,0,0,0);
+            const diffDays = Math.ceil((endDate - todayReset) / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) return { text: `Trễ ${Math.abs(diffDays)} ngày`, colorClass: "text-red-600 font-bold bg-red-100 px-2 py-1 rounded" };
+            if (diffDays === 0) return { text: "Hôm nay", colorClass: "text-orange-600 font-bold" };
+            if (diffDays <= 3) return { text: `Còn ${diffDays} ngày`, colorClass: "text-orange-500 font-semibold" };
+            return { text: `Còn ${diffDays} ngày`, colorClass: "text-slate-600" };
+        }
+
+        function getStatusClass(status) {
+            switch(status) {
+                case "Chưa bắt đầu": return "status-chuabatdau";
+                case "Đang thực hiện": return "status-danglam";
+                case "Đã hoàn thành": return "status-hoanthanh";
+                case "Quá hạn": return "status-quahan";
+                default: return "status-chuabatdau";
+            }
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById("table-body");
+            tbody.innerHTML = "";
+            let stats = { total: data.length, done: 0, progress: 0, overdue: 0 };
+
+            data.forEach((item, index) => {
+                const countdown = calculateDaysLeft(item.end, item.status);
+                if (item.status === "Đã hoàn thành") stats.done++;
+                else if (item.status === "Đang thực hiện") stats.progress++;
+                if (countdown.text.includes("Trễ")) stats.overdue++;
+
+                let phaseClass = item.phase.includes("Trước") ? "phase-truoc" : (item.phase.includes("Tâm") ? "phase-trong" : "phase-sau");
+                let targetClass = item.target === 'Nội Bộ' ? 'badge-noibo' : 'badge-khachhang';
+
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td class="text-center font-medium text-slate-500">${index + 1}</td>
+                    <td class="${phaseClass} text-xs uppercase tracking-wide">${item.phase}</td>
+                    <td><span class="badge ${targetClass}">${item.target}</span></td>
+                    <td class="font-medium text-slate-800 hover:text-blue-600 cursor-pointer transition-colors">${item.task}</td>
+                    <td class="text-slate-500">${formatDateToVN(item.start)}</td>
+                    <td class="font-semibold text-slate-700">${formatDateToVN(item.end)}</td>
+                    <td class="text-center"><span class="${countdown.colorClass}">${countdown.text}</span></td>
+                    <td>${item.pic}</td>
+                    <td class="text-slate-500">${item.support}</td>
+                    <td>
+                        <select class="text-xs p-1 rounded border-0 font-semibold ${getStatusClass(item.status)}" onchange="window.updateStatus(${item.id}, this.value)">
+                            <option value="Chưa bắt đầu" ${item.status === 'Chưa bắt đầu' ? 'selected' : ''}>Chưa bắt đầu</option>
+                            <option value="Đang thực hiện" ${item.status === 'Đang thực hiện' ? 'selected' : ''}>Đang thực hiện</option>
+                            <option value="Đã hoàn thành" ${item.status === 'Đã hoàn thành' ? 'selected' : ''}>Đã hoàn thành</option>
+                        </select>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            document.getElementById("stat-total").innerText = stats.total;
+            document.getElementById("stat-done").innerText = stats.done;
+            document.getElementById("stat-progress").innerText = stats.progress;
+            document.getElementById("stat-overdue").innerText = stats.overdue;
+        }
+
+        function applyFilters() {
+            const phase = document.getElementById("filter-phase").value;
+            const target = document.getElementById("filter-target").value;
+            const status = document.getElementById("filter-status").value;
+
+            const filteredData = projectData.filter(item => {
+                return (phase === "all" || item.phase === phase) &&
+                       (target === "all" || item.target === target) &&
+                       (status === "all" || item.status === status);
+            });
+            renderTable(filteredData);
+        }
+
+        window.resetFilters = function() {
+            document.getElementById("filter-phase").value = "all";
+            document.getElementById("filter-target").value = "all";
+            document.getElementById("filter-status").value = "all";
+            renderTable(projectData);
+        }
+
+        window.updateStatus = async function(id, newStatus) {
+            const taskIndex = projectData.findIndex(t => t.id === id);
+            if (taskIndex > -1) {
+                projectData[taskIndex].status = newStatus;
+                applyFilters(); 
+                
+                if (docRef) {
+                    try {
+                        const syncStatus = document.getElementById("sync-status");
+                        syncStatus.innerHTML = '<i class="fa-solid fa-arrows-rotate fa-spin text-orange-500"></i> <span class="text-orange-500">Đang đồng bộ...</span>';
+                        await setDoc(docRef, { tasks: projectData }, { merge: true });
+                    } catch(error) {
+                        console.error("Lỗi:", error);
+                    }
+                }
+            }
+        }
+
+        async function initFirebase() {
+            try {
+                // Kiểm tra xem chị đã điền key thật hay chưa
+                if (firebaseConfig.apiKey.includes("DÁN_API_KEY")) {
+                    document.getElementById("sync-status").innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-500"></i> <span class="text-amber-600">Lưu ý: Chưa dán mã Firebase. Đang chạy offline.</span>';
+                    renderTable(projectData);
+                    return;
+                }
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                
+                // Cấu trúc thư mục lưu dữ liệu trên mây
+                const appId = 'ysvn-26th-project';
+                docRef = doc(db, 'artifacts', appId, 'public', 'data', 'tracker', 'main_state');
+
+                await signInAnonymously(auth);
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        const syncStatus = document.getElementById("sync-status");
+                        syncStatus.innerHTML = '<i class="fa-solid fa-arrows-rotate fa-spin text-blue-500"></i> <span class="text-blue-500">Đang kết nối Cloud...</span>';
+                        
+                        onSnapshot(docRef, (snapshot) => {
+                            if (snapshot.exists()) {
+                                projectData = snapshot.data().tasks;
+                                applyFilters();
+                                syncStatus.innerHTML = '<i class="fa-solid fa-cloud-check text-green-500"></i> <span class="text-green-600">Live: Đã đồng bộ 100%</span>';
+                            } else {
+                                setDoc(docRef, { tasks: defaultProjectData });
+                            }
+                        }, (error) => {
+                            syncStatus.innerHTML = '<i class="fa-solid fa-circle-xmark text-red-500"></i> <span class="text-red-500">Lỗi: Kiểm tra Luật Bảo Mật (Firestore Rules)</span>';
+                        });
+                    }
+                });
+            } catch (error) {
+                console.error(error);
+                document.getElementById("sync-status").innerHTML = '<i class="fa-solid fa-plug-circle-xmark text-red-500"></i> <span class="text-red-500">Lỗi kết nối Firebase</span>';
+                renderTable(projectData);
+            }
+        }
+
+        function init() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById("current-date").innerText = TODAY.toLocaleDateString('vi-VN', options);
+
+            const todayReset = new Date(TODAY);
+            todayReset.setHours(0,0,0,0);
+            const diffDays = Math.ceil((EVENT_DATE - todayReset) / (1000 * 60 * 60 * 24));
+            document.getElementById("main-countdown").innerText = diffDays > 0 ? diffDays : 0;
+
+            document.getElementById("filter-phase").addEventListener("change", applyFilters);
+            document.getElementById("filter-target").addEventListener("change", applyFilters);
+            document.getElementById("filter-status").addEventListener("change", applyFilters);
+
+            initFirebase();
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
